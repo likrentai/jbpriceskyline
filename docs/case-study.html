@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JB Price Skyline: case study</title>
+<meta name="description" content="Recorded home sales in Johor Bahru from 2021 to 2026, seen from the rules for foreign buyers. New projects ask well above recent sale prices, most homes of RM1m or more are landed, and landed prices have moved ahead since 2024.">
+<style>
+/* Fonts are stored next to this page (docs/fonts), both under the SIL Open Font License */
+@font-face { font-family: "Bricolage Grotesque"; src: url("fonts/bricolage-grotesque-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("fonts/bricolage-grotesque-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  --ink: #1d2433;        /* body text */
+  --muted: #5b6474;      /* captions and notes */
+  --head: #8c2f1e;       /* headings: brick */
+  --b0: #6f9fc6;         /* price bands, as on the map */
+  --b1: #f0b83c;
+  --b2: #e2702e;
+  --b3: #b02a2a;
+  --blue: #1b64be;       /* high-rise, as in the charts */
+  --land: #a8742b;       /* landed, as in the charts */
+  --paper: #ffffff;
+  --rule: #e6e8ec;
+  --sans: "Bricolage Grotesque", "Segoe UI", Helvetica, Arial, sans-serif;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.65; }
+a { color: var(--head); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 2px; }
+
+/* ---------- Opening ---------- */
+.opening { max-width: 1080px; margin: 0 auto; padding: 56px 24px 24px; display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 48px; align-items: start; }
+.opening h1 { font-family: var(--sans); font-weight: 700; font-size: 3.2rem; line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 8px; color: var(--head); }
+.subtitle { font-family: var(--sans); font-weight: 600; font-size: 1.2rem; line-height: 1.3; color: var(--ink); margin: 0 0 20px; }
+.standfirst { font-size: 1.25rem; line-height: 1.5; margin: 0 0 24px; max-width: 34em; }
+.byline { font-family: var(--sans); font-weight: 600; font-size: 0.95rem; color: var(--muted); margin: 0 0 16px; }
+.links { list-style: none; margin: 0; padding: 0; font-family: var(--sans); font-weight: 600; font-size: 0.95rem; }
+.links li { margin: 6px 0; }
+.lead { margin: 0; }
+.lead img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+figcaption { font-size: 0.85rem; line-height: 1.45; color: var(--muted); margin-top: 8px; font-style: italic; }
+
+/* ---------- The margin: a skyline of towers in the four price bands; a tower for each section ---------- */
+.line { max-width: 1080px; margin: 0 auto; padding: 8px 24px 64px; }
+.line-inner { position: relative; padding-left: 64px; max-width: 800px; margin-left: -64px; }
+.line-inner::before {
+  content: ""; position: absolute; left: 6px; top: 18px; bottom: 30px; width: 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='120'%3E%3Cg fill-opacity='0.35'%3E%3Crect x='2' y='6' width='5' height='26' fill='%236f9fc6'/%3E%3Crect x='10' y='2' width='5' height='30' fill='%23f0b83c'/%3E%3Crect x='17' y='14' width='5' height='18' fill='%236f9fc6'/%3E%3Crect x='4' y='62' width='5' height='30' fill='%23e2702e'/%3E%3Crect x='12' y='70' width='5' height='22' fill='%236f9fc6'/%3E%3Crect x='18' y='56' width='4' height='36' fill='%23b02a2a'/%3E%3C/g%3E%3C/svg%3E") center top / 24px 120px repeat-y;
+}
+section { position: relative; margin-top: 48px; }
+h2 { font-family: var(--sans); font-weight: 700; font-size: 1.6rem; line-height: 1.2; color: var(--head); margin: 0 0 12px; }
+h2::before { /* a tower */
+  content: ""; position: absolute; left: -54px; top: 0; width: 11px; height: 26px;
+  background: var(--head); border-radius: 2px 2px 0 0; box-shadow: 0 0 0 3px var(--paper);
+}
+h3 { font-family: var(--sans); font-weight: 600; font-size: 1.15rem; line-height: 1.3; margin: 32px 0 6px; position: relative; color: var(--ink); }
+h3::before { /* a smaller tower for each finding, in a price band colour */
+  content: ""; position: absolute; left: -51px; top: 3px; width: 7px; height: 16px;
+  background: var(--head); border-radius: 1px 1px 0 0; box-shadow: 0 0 0 3px var(--paper);
+}
+h3.b0::before { background: var(--b0); } h3.b1::before { background: var(--b1); } h3.b2::before { background: var(--b2); } h3.b3::before { background: var(--b3); } h3.blue::before { background: var(--blue); }
+p { margin: 0 0 14px; max-width: 40em; }
+.figure-line { font-family: var(--sans); margin: 4px 0 10px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.figure-line b { font-weight: 700; font-size: 2rem; line-height: 1; color: var(--head); }
+.figure-line.blue b { color: var(--blue); }
+.figure-line.b2 b { color: var(--b2); }
+.figure-line.b3 b { color: var(--b3); }
+.figure-line b .and { font-size: inherit; color: var(--muted); font-weight: 600; }
+.figure-line b .c-blue { color: var(--blue); } .figure-line b .c-land { color: var(--land); } .figure-line b .c-b1 { color: #c98f10; }
+.figure-line > span { font-weight: 600; font-size: 0.95rem; color: var(--muted); }
+ul.plain { margin: 0 0 14px; padding-left: 1.1em; max-width: 40em; }
+ul.plain li { margin: 6px 0; }
+.wide { margin: 18px 0 8px; }
+.wide img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+.wide.chart a { display: block; cursor: zoom-in; }
+table { border-collapse: collapse; font-family: var(--sans); font-size: 0.92rem; margin: 8px 0 16px; }
+th, td { text-align: left; padding: 6px 18px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); }
+td.num, th.num { text-align: right; }
+.table-wrap { overflow-x: auto; max-width: 100%; }
+.takeaway { border-left: 4px solid var(--head); padding: 10px 0 10px 16px; background: #f8f1ee; max-width: 40em; }
+.takeaway b { font-family: var(--sans); color: var(--head); }
+.note { border-left: 4px solid var(--b0); padding: 8px 0 8px 16px; background: #f6f5f2; max-width: 40em; font-size: 0.95em; }
+.note b { font-family: var(--sans); }
+.terminus { max-width: none; margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 0.9rem; color: var(--muted); }
+
+/* ---------- Chart pop-out: a click opens the chart over the page, a click or Esc closes it ---------- */
+#zoom { position: fixed; inset: 0; z-index: 50; background: rgba(20, 24, 32, 0.82); display: none; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
+#zoom.on { display: flex; }
+#zoom img { max-width: 100%; max-height: 100%; background: #fff; border-radius: 4px; box-shadow: 0 6px 30px rgba(0,0,0,0.5); }
+#zoom .close { position: absolute; top: 14px; right: 18px; font-family: var(--sans); font-weight: 600; font-size: 0.95rem; color: #fff; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.5); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 900px) {
+  .opening { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
+  .opening h1 { font-size: 2.4rem; }
+  .lead { max-width: 520px; }
+  .line-inner { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  body { font-size: 17px; }
+  .opening, .line { padding-left: 16px; padding-right: 16px; }
+  .line-inner { padding-left: 36px; }
+  .line-inner::before { left: 0; width: 18px; background-size: 18px 90px; }
+  h2::before { left: -30px; }
+  h3::before { left: -28px; }
+  table { font-size: 0.85rem; }
+  th, td { padding-right: 10px; }
+}
+
+/* ---------- PDF and printing ---------- */
+@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+@media print {
+  #zoom { display: none !important; }
+  body { font-size: 10pt; line-height: 1.4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: var(--ink); text-decoration: none; }
+  .opening { grid-template-columns: minmax(0, 1fr) 78mm; gap: 8mm; padding: 0 0 4mm; max-width: none; }
+  .opening h1 { font-size: 24pt; margin-bottom: 1mm; }
+  .subtitle { font-size: 12pt; margin-bottom: 3mm; }
+  .standfirst { font-size: 11.5pt; margin-bottom: 3mm; }
+  .web-link { display: none; }
+  .line { padding: 0; max-width: none; }
+  .line-inner { max-width: none; margin-left: 0; }
+  section { margin-top: 2.5mm; }
+  p, ul.plain li { orphans: 3; widows: 3; }
+  p { margin-bottom: 2mm; }
+  h2 { font-size: 15pt; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin-top: 4mm; break-after: avoid; }
+  .figure-line { break-inside: avoid; }
+  .figure-line b { font-size: 17pt; }
+  .figure-line > span { font-size: 9pt; }
+  .wide { margin: 2mm 0 2mm; break-inside: avoid; }
+  .wide img { max-height: 62mm; width: auto; max-width: 100%; }
+  .wide.chart img { max-height: 56mm; }
+  .wide.shot.web-only { display: none; }
+  figcaption { font-size: 8pt; margin-top: 1mm; }
+  .takeaway, .note { padding: 2mm 0 2mm 4mm; }
+  table { break-inside: avoid; font-size: 8pt; margin: 1mm 0 2mm; }
+  table.list { break-inside: auto; }
+  tr { break-inside: avoid; }
+  tr:first-child { break-after: avoid; }
+  .table-wrap { overflow: visible; }
+  th, td { padding: 0.6mm 4mm 0.6mm 0; }
+  ul.plain li { margin: 1mm 0; }
+  .terminus { margin-top: 1.5mm; padding-top: 1mm; font-size: 7.5pt; line-height: 1.25; }
+  .links a[href^="http"]::after { content: " (" attr(href) ")"; font-weight: 400; color: var(--muted); }
+}
+.key { border: 1px solid #e3b9b2; border-left: 6px solid var(--b3); background: #fbf1ef; padding: 18px 20px 8px; margin: 32px 0 18px; }
+.key h3 { margin-top: 0; font-size: 1.4rem; line-height: 1.2; color: var(--b3); } .key h3::before { left: -78px; background: var(--b3); }
+.key .say { font-family: var(--sans); font-weight: 600; font-size: 1.05rem; line-height: 1.45; } .key .wide img { border-color: #e3b9b2; }
+.key ul.plain li { margin: 7px 0; }
+@media (max-width: 560px) { .key { padding: 14px 12px 4px; } .key h3::before { left: -48px; } }
+@media print { .key { padding: 3mm 4mm 1mm; margin: 4mm 0 3mm; } .key h3 { font-size: 13pt; } .key .say { font-size: 10.5pt; } .key ul.plain li { margin: 0.8mm 0; } .wide.chart img { max-height: 50mm; } .key .wide.chart img { max-height: 70mm; } section { margin-top: 4mm; } .wide.shot img { max-height: 50mm; } p, ul.plain, .takeaway, .note { max-width: none; } }
+</style>
+</head>
+<body>
+<header class="opening">
+  <div>
+    <h1>JB Price Skyline</h1>
+    <p class="subtitle">Home sales in Johor Bahru in 3D, 2021 to 2026, seen from the rules for foreign buyers</p>
+    <p class="standfirst">What can a foreign buyer expect in Johor Bahru, just across the water from Singapore? 48,635 recorded sales show that most homes of RM1m or more are landed houses, not apartments. Landed prices have moved ahead of high-rise prices since 2024. And new projects ask well above what buyers have recently paid nearby.</p>
+    <p class="byline">Lik Ren Tai, December 2026</p>
+    <ul class="links">
+      <li><a href="index.html">Open the 3D map</a></li>
+      <li class="web-link"><a href="case-study.pdf">Download this case study as a PDF</a></li>
+    </ul>
+  </div>
+  <figure class="lead">
+    <img src="images/cslead.jpg" width="1280" height="860" alt="The centre of Johor Bahru in 3D, looking north. Grey buildings cover the city. Most buildings with sales are blue, below RM1m. Setia Sky 88 and TriTower Residences are yellow and The Astaka is dark red. Dark diamonds mark new projects such as Arden, Gen Rise and Coronade Twins. A dashed pink line shows the RTS Link from Bukit Chagar across the water">
+    <figcaption>The centre of Johor Bahru, looking north. Blue: median sale price below RM1m. Yellow: RM1m to 1.5m. Dark red: RM2m or more. Diamonds are new projects. The dashed line is the RTS Link to Singapore, under construction.</figcaption>
+  </figure>
+</header>
+<main class="line">
+<div class="line-inner">
+<section>
+  <h2>The question</h2>
+  <p>Johor Bahru lies across the water from Singapore, and a new rail link between the two cities, the RTS Link, is being built. Many new towers are planned around its station at Bukit Chagar. What do recorded sales say about this market? Which homes reach the price that a foreign buyer has to pay? Have prices risen? And how do the prices of new projects compare?</p>
+  <p>The project takes the view of a foreign buyer under the Malaysia My Second Home (MM2H) programme, who wants a home to live in or a purchase that meets the MM2H rule. It uses open data: every recorded home sale in the district of Johor Bahru from January 2021 to September 2026, published by the National Property Information Centre (NAPIC). Low-cost homes are left out.</p>
+</section>
+
+<section>
+  <h2>The rules, and what differs from Kuala Lumpur</h2>
+  <p>Two minimum prices apply at the same time, and the higher one counts. <a href="https://www.motac.gov.my/en/?p=105434">MM2H</a> asks for a home of RM600,000 or more (Silver), RM1m or more (Gold) or RM2m or more (Platinum, or RM1.5m if paid from the withdrawn deposit). The state of Johor has its own minimum for foreigners, generally RM1m. For landed homes in designated international zones, property guides report RM2m, so the zone of an estate has to be checked. Every purchase needs the consent of the state.</p>
+  <p>Kuala Lumpur also has a minimum of RM1m, but Johor differs in two ways:</p>
+  <ul class="plain">
+    <li><b>In a few places, a home of RM600,000 to RM1m can fit the Silver tier.</b> In Kuala Lumpur the minimum of RM1m holds for every tier. In Johor, <a href="https://mishu.my/blog/visa/mm2h-johor/">guides</a> report that the Medini area has no state minimum. There, the RM600,000 of the Silver tier would be the lowest price that counts. In the rest of Johor the RM1m minimum still applies.</li>
+    <li><b>Johor charges a levy of 3% of the price.</b> The minimum is RM30,000, or RM50,000 for a serviced apartment below RM1m. It has applied since 1 July 2025 and comes on top of the 8% stamp duty that foreign buyers of homes pay everywhere in Malaysia since 1 January 2026. Duty and levy together come to RM110,000 on a home of RM1m, before legal fees.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>What I found</h2>
+
+  <div class="key">
+  <h3>1. New projects ask well above recent sale prices</h3>
+  <p class="say">Developers are pricing new homes well above what buyers have recently paid nearby. The buyer pays this premium on the first day, and the recorded sales do not show that it can be recovered.</p>
+  <figure class="wide chart">
+    <a href="images/csasking.png" title="Enlarge the chart"><img src="images/csasking.png" width="1757" height="907" alt="Starting price per sq ft of eight new projects against the median of recorded high-rise sales nearby. Coronade Twins +87%, Amberwood Resort Residences +82%, Southkey Nadi Residences +50%, Monterra +49%, Arden +36%, Mandolin Residences +31%, Senyum Residences +29%, M Grand Minori -11%. Against homes of a similar size: Southkey Nadi +62%, Arden +29%, Mandolin +22%, M Grand Minori +18%, Senyum +7%; too few sales for the others"></a>
+    <figcaption>Starting prices published by the developers, against recorded high-rise sales since 2023 within 1.5 km (Mandolin Residences: 3 km). <span class="web-link">Click a chart to enlarge it; click again or press Esc to close.</span></figcaption>
+  </figure>
+  <ul class="plain">
+    <li><b>Asking prices are high.</b> Seven of the eight projects that can be compared start above the median of recorded sales nearby. The median difference is 42%, and the range goes from 11% below to 87% above.</li>
+    <li><b>The gap stays for homes of a similar size.</b> Small homes cost more per sq ft, so size matters. Against homes of a similar size, all five projects that can be compared ask more: by 7% to 62%, with a median of 22%.</li>
+    <li><b>Few projects start at RM1m.</b> Among the published starting prices, only Arden (RM1m) and the semi-detached homes of Estuari Greens (RM1.97m) do. Monterra (up to RM810,000) and Southkey Nadi (up to RM694,000) list no home at RM1m, the general minimum for foreigners.</li>
+    <li><b>Many homes are coming.</b> About 34,700 homes are announced, against about 4,300 recorded high-rise sales a year (see finding 2).</li>
+    <li><b>Some projects are already sold.</b> The developers report Gen Rise and Quayside JBCC as sold out, and Gen Sphere is reported as sold out too. There is demand for homes near the station.</li>
+  </ul>
+  <p>What to keep in mind: the comparison divides the starting price by the smallest size, it covers few projects, and rebates are not known. New buildings normally cost more than older ones.</p>
+  </div>
+
+  <h3 class="b3">2. Many more high-rise homes are on the way</h3>
+  <div class="figure-line b3"><b>34,700</b><span>announced homes in 27 new high-rise projects, about eight times the recorded high-rise sales of a year</span></div>
+  <p>About 22,700 of these homes are planned within 3 km of Bukit Chagar station. At the same time, 9,946 completed serviced apartments stood unsold in the whole state of Johor in the first half of 2026. A buyer who wants to sell or rent out later may face many similar homes on the market.</p>
+  <figure class="wide chart">
+    <a href="images/cssupply.png" title="Enlarge the chart"><img src="images/cssupply.png" width="1633" height="621" alt="Bars: about 34,700 announced homes in 27 new high-rise projects; about 22,700 of these within 3 km of Bukit Chagar station; 9,946 unsold completed serviced apartments in the whole state of Johor, first half of 2026; about 4,300 recorded high-rise sales in a year in the district"></a>
+    <figcaption>The number of announced homes is a rough figure from developers, press reports and property sites, and some projects are built in phases. The unsold homes are for the whole state, the other bars for the district of Johor Bahru.</figcaption>
+  </figure>
+
+  <h3 class="b1">3. Most homes of RM1m or more are landed</h3>
+  <div class="figure-line"><b><span class="c-land">83%</span></b><span>of the 5,335 recorded sales of RM1m or more are landed homes</span></div>
+  <p>Only 6% of the high-rise sales in Johor Bahru reach RM1m. In Kuala Lumpur it is about 30%. Of the semi-detached and cluster houses, more than half do. The high-rise sales of RM1m or more are mostly in the city centre, and just ten sites hold 79% of them, led by Setia Sky 88, Country Garden Danga Bay and The Astaka. The landed ones are spread over the suburbs, led by Horizon Hills, Taman Mutiara Bestari and Setia Tropika.</p>
+  <figure class="wide chart">
+    <a href="images/cswhere.png" title="Enlarge the chart"><img src="images/cswhere.png" width="1955" height="811" alt="Left: sales of RM1m or more by type of home: semi-detached or cluster house 2,807, terraced house 1,165, serviced apartment 696, detached house 456, condominium or apartment 201. Right: by area: Tebrau and Mount Austin 1,037, Bukit Indah and Horizon Hills 811, city centre 698 (mostly high-rise), Skudai 678, Medini and Puteri Harbour 338, Permas Jaya and Senibong 233, Danga Bay 193, Seri Alam and Pasir Gudang 53, elsewhere in the district 1,219"></a>
+    <figcaption>Left: recorded sales of RM1m or more, with their share of all sales of the same type. Right: the same sales by area, for the sites and estates that have a place on the map.</figcaption>
+  </figure>
+
+  <h3 class="b1">4. RM1m buys much more space in a landed home</h3>
+  <div class="figure-line"><b><span class="c-blue">1,141</span><span class="and"> against </span><span class="c-land">1,851 sq ft</span></b><span>median size of a serviced apartment and of a terraced house sold for RM0.9m to 1.1m</span></div>
+  <p>For the same money, a semi-detached or cluster house offers 2,217 sq ft at the median, and a condominium 1,615 sq ft.  A landed home also comes with its plot of land.</p>
+  <figure class="wide chart">
+    <a href="images/csbuys.png" title="Enlarge the chart"><img src="images/csbuys.png" width="1583" height="699" alt="Median size of homes sold for RM0.9m to 1.1m: detached house 2,347 sq ft (59 sales), semi-detached or cluster house 2,217 (1,081), terraced house 1,851 (1,268), condominium or apartment 1,615 (112), serviced apartment 1,141 (487)"></a>
+    <figcaption>Recorded sales between RM0.9m and RM1.1m. For landed homes the size is the floor area of the house. The dark line shows the middle half of the sales.</figcaption>
+  </figure>
+
+  <h3 class="blue">5. Landed homes have moved ahead since 2024</h3>
+  <div class="figure-line"><b><span class="c-land">+11.5%</span><span class="and"> against </span><span class="c-blue">+6.8%</span></b><span>change in price from 2021 to 2024, landed and high-rise</span></div>
+  <p>Both groups are measured in the same way: the price of the whole home, for the same home and the same size. Each high-rise scheme, and each type of house in a landed estate, is compared only with itself. Landed and high-rise prices kept pace until 2023. Since 2024, landed homes have moved ahead, by 4.4% in that year (95% range +0.5% to +8.4%). In 2026 so far the gap is 13.9%, but that year is incomplete.</p>
+  <figure class="wide chart">
+    <a href="images/csprices.png" title="Enlarge the chart"><img src="images/csprices.png" width="1905" height="795" alt="Left: price of the same home, change since 2021. Landed: -0.3% in 2022, +4.7% in 2023, +11.5% in 2024, +18.8% in 2025, +25.0% in 2026. High-rise: +1.2%, +5.3%, +6.8%, +11.6%, +9.8%. Right: the gap between landed and high-rise: -1.5% in 2022, -0.6% in 2023, +4.4% in 2024, +6.4% in 2025, +13.9% in 2026, with 95% ranges"></a>
+    <figcaption>2025 and 2026 are incomplete, and the records of 2021 are thin. A landed price includes the plot of land. The data shows the gap, but not the reason for it. Prices are not adjusted for inflation.</figcaption>
+  </figure>
+
+  <h3 class="b0">6. What about homes below RM1m?</h3>
+  <div class="figure-line"><b>94%</b><span>of the high-rise sales, and 87% of the landed sales, were below RM1m</span></div>
+  <p>The map shows many places below RM1m, with "Available to foreigners: Unconfirmed". This means that no official source was found, not that they are probably open. The general minimum in Johor is RM1m, so most of them are probably closed to foreigners. Guides report a few exceptions: Medini, some phases of R&amp;F Princess Cove when bought from the developer, and Forest City with its own MM2H route from RM500,000. For Medini, one guide limits the exception to new homes, so a resale home has to be checked.</p>
+  <p>If such a home is open to a foreign buyer, its price decides what it can do:</p>
+  <ul class="plain">
+    <li><b>RM600,000 to RM1m:</b> it can fit the Silver tier of MM2H, but not Gold or Platinum. In and around Medini, several sites have their median in this range, such as Medini Signature, Macrolink Medini, The Meridin and Iskandar Residences Medini.</li>
+    <li><b>Below RM600,000:</b> it fits none of the three main tiers. Reasons to buy could be an investment, or a second home for someone who does not need MM2H. Owning a home does not give the right to live in Malaysia.</li>
+  </ul>
+  <p>The purchase costs weigh more on cheaper homes, because the levy has a minimum:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Serviced apartment</th><th class="num">Stamp duty, 8%</th><th class="num">Johor levy</th><th class="num">Together</th><th class="num">Share of price</th></tr>
+    <tr><td>RM1,000,000</td><td class="num">RM80,000</td><td class="num">RM30,000</td><td class="num">RM110,000</td><td class="num">11.0%</td></tr>
+    <tr><td>RM650,000</td><td class="num">RM52,000</td><td class="num">RM50,000</td><td class="num">RM102,000</td><td class="num">15.7%</td></tr>
+    <tr><td>RM500,000</td><td class="num">RM40,000</td><td class="num">RM50,000</td><td class="num">RM90,000</td><td class="num">18.0%</td></tr>
+  </table></div>
+  <p>Legal fees come on top. The table assumes that the serviced apartment is taxed as a home. For comparison: the price of the same high-rise home rose by 6.8% from 2021 to 2024, less than any of these costs. Rents could change the picture, but the data holds no rents.</p>
+
+  <p class="takeaway"><b>The takeaway.</b> At RM1m or more, Johor Bahru is mainly a market of landed houses. The high-rise choice is narrow and sits in a few buildings, while many new towers are on the way at prices well above recent sales. Before paying for a new home, compare its price per sq ft with recorded sales nearby, and add 11% or more for duty and levy.</p>
+  <p class="note"><b>The rules</b> are as at December 2026 and they change. The MM2H minimums come from the Ministry of Tourism, Arts and Culture (MOTAC). The levy is as reported from circular 1/2025 of the Johor land office (PTG). The state minimum, the international zones and the exceptions come from property and visa guides and were not confirmed with the state. Sources also disagree on whether a serviced apartment on commercial land counts as a residence for MM2H. Check with MOTAC, the state and a lawyer. Nothing here is financial or legal advice.</p>
+</section>
+
+<section>
+  <h2>The map</h2>
+  <p>The map opens at Bukit Chagar station and covers the whole district. High-rise buildings with sales stand in colour, landed estates have a house marker, and new projects have a diamond: filled when the developer has confirmed the details, open when not. Other buildings load as the view comes near them.</p>
+  <ul class="plain">
+    <li><b>Switches and filters.</b> Show high-rise homes, landed estates or new projects, by type of home, or only places with a sale or a median of RM1m or more.</li>
+    <li><b>Three colourings.</b> By price band, by price per sq ft or by type of home. The buildings can also rise by price instead of their real height.</li>
+    <li><b>A year slider.</b> Drag or play through 2021 to 2026.</li>
+    <li><b>Each place.</b> A click shows the median price, the completion year with its source, whether the home is available to foreigners, the number of sales of RM1m or more, typical sizes and the prices by year. For new projects it shows the starting price against sales nearby.</li>
+  </ul>
+  <figure class="wide shot">
+    <img src="images/csdistrict.jpg" width="1280" height="720" alt="The district of Johor Bahru from above. House markers, dots and diamonds in the colours of the price bands, with yellow, orange and red markers around Tebrau and Mount Austin, Skudai, Horizon Hills, Medini and Permas Jaya. Blue lines show the KTM railway, a dashed pink line the RTS Link to Woodlands North">
+    <figcaption>The whole district. Houses are landed estates, dots are high-rise sites and diamonds are new projects. Yellow to dark red means a median of RM1m or more.</figcaption>
+  </figure>
+  <figure class="wide shot web-only">
+    <img src="images/cspage.jpg" width="1280" height="800" alt="The map page with the new project Arden selected. The panel on the right shows a starting price of RM1m, 36% above recent sales nearby, completion from December 2029 to 2030, and Available to foreigners: Unconfirmed">
+    <figcaption>The new project Arden selected, with its details on the right.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>The data</h2>
+  <p class="note"><b>What a sale is.</b> Each sale is a recorded transfer, from a developer or between owners: the file does not say which. New towers appear only once their sales are recorded, often well after signing.</p>
+  <div class="table-wrap"><table class="list">
+    <tr><th>What</th><th>Source</th><th>Used for</th></tr>
+    <tr><td>Home sales, January 2021 to September 2026</td><td>NAPIC Open Transaction Data (JPPH, Valuation and Property Services Department)</td><td>Prices, sizes, types and years</td></tr>
+    <tr><td>Buildings, estates, streets, rail, water, parks, district boundary</td><td>OpenStreetMap</td><td>Placing the sales, and the map</td></tr>
+    <tr><td>Outlines and heights of other buildings</td><td>Overture Maps Foundation</td><td>The 3D city</td></tr>
+    <tr><td>New projects</td><td>Developers' pages, announcements and listings; press reports and property sites</td><td>Starting prices, sizes, completion, number of homes</td></tr>
+    <tr><td>Completion years</td><td>Property sites and lists, looked up by hand</td><td>Shown on the map as not confirmed</td></tr>
+    <tr><td>Unsold homes</td><td>Malay Mail, 10 September 2026, on the official report</td><td>Finding 2</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Seven notebooks</h2>
+  <div class="table-wrap"><table class="list">
+    <tr><th>Notebook</th><th>What it does</th></tr>
+    <tr><td>00feasibilitycheck</td><td>Reads the sales files, checks what they hold and tests how many sales can be placed.</td></tr>
+    <tr><td>01jbdownloads</td><td>Downloads the map layers and buildings of the district in tiles of 3 km.</td></tr>
+    <tr><td>02jbschemes</td><td>Places the high-rise schemes on their buildings, with heights and completion years.</td></tr>
+    <tr><td>03landedestates</td><td>Places the landed estates by name and by the roads in the sales file.</td></tr>
+    <tr><td>04newprojects</td><td>Compares the starting prices of new projects with recorded sales nearby.</td></tr>
+    <tr><td>05webdata</td><td>Writes the files for the map and works out how prices changed over time.</td></tr>
+    <tr><td>06casestudy</td><td>Draws the charts in this case study.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Limits</h2>
+  <ul class="plain">
+    <li><b>Not every sale is on the map.</b> 137 high-rise sites hold 61% of the high-rise sales, and 93% of those of RM1m or more. 140 landed estates hold 99.7% of the landed sales of RM1m or more. The findings on prices, types and sizes use all sales.</li>
+    <li><b>Asking prices are not sale prices.</b> Prices of new projects are shown only when the developer has published them. They may have changed since, and rebates are not known.</li>
+    <li><b>Markers of estates.</b> The marker stands in the middle of the roads that were found, not on a single house.</li>
+    <li><b>Heights and shapes.</b> Most heights are estimates from floor counts, and 23 high-rise sites have an assumed tower on a wide base.</li>
+    <li><b>Completion years</b> are missing for most places, because they are not in the sales file.</li>
+    <li><b>Not in the data:</b> rents, service charges, the condition of a home, and whether a home may be sold to a foreigner.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Where this could be useful</h2>
+  <ul class="plain">
+    <li><b>Buyers:</b> see which places reach RM1m, what the money buys, and what others paid nearby before looking at a new project.</li>
+    <li><b>Reading property news:</b> set a launch price next to recorded sales.</li>
+    <li><b>Agents and analysts:</b> with rents added to the same buildings, the map could also show yields.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>About</h2>
+  <p>Lik Ren Tai applies data science in two fields: environmental science and railway systems. This project was built with Python (pandas, GeoPandas, Shapely, matplotlib) and deck.gl for the 3D map. A sister project covers <a href="https://likrentai.github.io/klpriceskyline/">Kuala Lumpur</a>.</p>
+  <p class="terminus">Sales: National Property Information Centre (NAPIC), Valuation and Property Services Department (JPPH), Ministry of Finance Malaysia, Open Transaction Data. Map: OpenStreetMap contributors (ODbL). Buildings: Overture Maps Foundation. Rules: MOTAC, and guides by MISHU, iProperty, Landco, Alestria Property and Propcashflow (December 2026). This is an independent project, not affiliated with or endorsed by any of the sources or developers, and not financial or legal advice.</p>
+</section>
+</div>
+</main>
+<div id="zoom" role="dialog" aria-label="Enlarged chart"><button class="close" type="button">Close</button><img alt=""></div>
+<script>
+(function () {
+  const box = document.getElementById("zoom");
+  const big = box.querySelector("img");
+  function close() { box.classList.remove("on"); big.removeAttribute("src"); }
+  document.querySelectorAll(".wide.chart a").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      big.src = a.getAttribute("href");
+      big.alt = a.querySelector("img").alt;
+      box.classList.add("on");
+    });
+  });
+  box.addEventListener("click", close);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+</script>
+</body>
+</html>

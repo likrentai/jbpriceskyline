@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JB Price Skyline</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A 3D map of recorded home sales in the district of Johor Bahru, 2021 to 2026, with high-rise homes, landed estates and new projects, seen from the rules for foreign buyers.">
+<script src="https://unpkg.com/deck.gl@9.4.1/dist.min.js"></script>
+<style>
+  /* Fonts are stored next to this page (docs/fonts), both under the SIL Open Font License */
+  @font-face { font-family: "Bricolage Grotesque"; src: url("fonts/bricolage-grotesque-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Bricolage Grotesque"; src: url("fonts/bricolage-grotesque-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+  :root { --ink: #1d2433; --muted: #566070; --line: #d9dee5; --head: #8c2f1e; --ask: #b02a2a; --high: #1b64be; --land: #c08a3e;
+          --sans: "Bricolage Grotesque", "Segoe UI", Helvetica, Arial, sans-serif; --serif: "Newsreader", Georgia, "Times New Roman", serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe3e6; font-family: var(--serif); font-size: 14.5px; line-height: 1.4; color: var(--ink); }
+  a { color: var(--head); }
+  #map { position: absolute; inset: 0; }
+  .card { position: absolute; z-index: 3; background: #fff; border-radius: 10px; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18); padding: 14px 16px; overflow-y: auto; scrollbar-width: thin; }
+  #panel { top: 12px; left: 12px; width: 356px; max-height: calc(100% - 24px); }
+  #detail { display: none; top: 104px; right: 12px; width: 326px; max-height: calc(100% - 140px); z-index: 4; }
+  h1 { font: 700 22px/1.15 var(--sans); margin: 0 0 3px; color: var(--head); letter-spacing: -0.01em; }
+  h2 { font: 700 15px/1.25 var(--sans); margin: 0 0 6px; }
+  .tagline { font: 600 14px/1.3 var(--sans); margin-bottom: 6px; }
+  .links { font: 600 13px var(--sans); margin: 6px 0 2px; }
+  .cap { font: 600 12px var(--sans); color: var(--muted); margin: 9px 0 4px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row.fill button { flex: 1; }
+  button { font: 600 12.5px var(--sans); padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; color: var(--ink); }
+  button:hover { border-color: #9aa3ad; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--high); outline-offset: 2px; }
+  button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .grp { display: flex; gap: 6px; align-items: flex-start; margin: 5px 0; }
+  .grp > button { width: 92px; flex: none; text-align: left; }
+  .grp > button::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: currentColor; vertical-align: -1px; }
+  .grp > button.g-landed::before { clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); }
+  .grp > button.g-new::before { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips button { padding: 4px 7px; font-size: 11.5px; color: var(--muted); }
+  #areaRow button { color: var(--ink); font-size: 12px; }
+  .chips button.on { background: #e8ecf1; color: var(--ink); border-color: #b9c2cc; }
+  .box { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+  .small { font-size: 13px; color: var(--muted); line-height: 1.42; }
+  .small b { color: var(--ink); font-weight: 600; }
+  .legend { display: flex; align-items: center; gap: 7px; font: 600 12px/1.3 var(--sans); color: var(--muted); margin: 3px 0; }
+  .legend b { color: var(--ink); font-weight: 700; }
+  .legend svg { flex: none; }
+  .swatch { width: 14px; height: 11px; border-radius: 2px; display: inline-block; flex: none; border: 1px solid rgba(0,0,0,0.12); }
+  .line { width: 18px; height: 0; border-top: 4px solid; display: inline-block; flex: none; }
+  .ramp { width: 100%; height: 10px; border-radius: 3px; }
+  .ends { display: flex; justify-content: space-between; font: 600 11px var(--sans); color: var(--muted); }
+  #yearLabel { font: 700 21px var(--sans); }
+  #slider { width: 100%; margin: 6px 0 0; accent-color: var(--ink); }
+  svg text { font-family: var(--sans); font-weight: 600; font-size: 10.5px; fill: var(--muted); }
+  #chart { width: 100%; height: 170px; display: block; }
+  .takeaway { border-left: 4px solid var(--ask); background: #f9f0ee; padding: 8px 10px; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  .ask td { font: 600 12.5px/1.25 var(--sans); padding: 3px 0; border-bottom: 1px solid #eef0f3; }
+  .ask td:last-child { text-align: right; font-weight: 700; }
+  .ask button { border: 0; padding: 0; background: none; text-align: left; text-decoration: underline; text-decoration-color: #c4ccd5; text-underline-offset: 3px; }
+  .kv td { padding: 4px 0; vertical-align: top; border-bottom: 1px solid #eef0f3; }
+  .kv td:first-child { font: 600 12px/1.45 var(--sans); color: var(--muted); width: 112px; padding-right: 8px; }
+  .kv tr.key td { background: #f4f6f9; } .kv tr.key td:first-child { padding-left: 6px; }
+  .kinds th, .kinds td { font: 600 12px/1.3 var(--sans); text-align: right; padding: 3px 0 3px 7px; border-bottom: 1px solid #eef0f3; }
+  .kinds th { color: var(--muted); font-size: 11px; } .kinds th:first-child, .kinds td:first-child { text-align: left; padding-left: 0; }
+  .dtype { font: 600 11.5px var(--sans); color: var(--muted); }
+  .dname { font: 700 18px/1.2 var(--sans); margin: 1px 26px 2px 0; }
+  .dprice { font: 700 24px/1.2 var(--sans); margin-top: 8px; }
+  .tag { display: inline-block; font: 700 11.5px var(--sans); padding: 2px 7px; border-radius: 4px; vertical-align: 3px; color: #1d2433; }
+  .bandbar { display: flex; height: 11px; border-radius: 3px; overflow: hidden; gap: 2px; margin: 4px 0; }
+  .bandbar span { display: block; }
+  .close { position: absolute; right: 10px; top: 10px; border: 0; background: none; font-size: 21px; line-height: 1; padding: 2px 6px; color: var(--muted); }
+  #compass { position: absolute; top: 14px; right: 14px; width: 76px; height: 76px; z-index: 3; cursor: pointer; border: 0; padding: 0; background: none; border-radius: 50%; }
+  #compass svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 4px rgba(0,0,0,0.25)); }
+  #status { position: absolute; bottom: 10px; right: 12px; z-index: 3; font: 600 12px var(--sans); color: var(--ink); background: rgba(255,255,255,0.92); border-radius: 4px; padding: 3px 8px; display: none; }
+  #labels { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+  .lab { position: absolute; left: 0; top: 0; white-space: nowrap; font: 600 12.5px/1.35 var(--sans); background: #fff; border: 1px solid #c3cbd3; border-radius: 4px; padding: 1px 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.18); display: none; }
+  .lab.go { pointer-events: auto; cursor: pointer; border-left-width: 4px; }
+  .lab.new { border-left-color: var(--ink); font-size: 12px; }
+  .lab.sel { font-size: 14px; border-color: var(--ink); border-width: 2px; }
+  .lab.st { font-weight: 700; color: #fff; border: 0; }
+  .lab.area { font-size: 13.5px; font-weight: 700; color: var(--head); background: rgba(255,255,255,0.9); border-color: #e3b9a5; pointer-events: auto; cursor: pointer; }
+  .lab.tall { font-size: 11px; color: var(--muted); background: rgba(255,255,255,0.88); box-shadow: none; }
+  .tip { font: 400 13.5px/1.4 var(--serif); max-width: 270px; } .tip b { font: 700 13px var(--sans); }
+  @media (max-width: 1080px) { #panel { width: 320px; } #detail { width: 296px; } }
+  @media (max-width: 760px) {
+    #panel { top: auto; bottom: 0; left: 0; width: 100%; max-height: 44%; border-radius: 10px 10px 0 0; }
+    #detail { top: auto; bottom: 0; right: 0; width: 100%; max-height: 52%; border-radius: 10px 10px 0 0; }
+    #status { bottom: auto; top: 14px; right: auto; left: 12px; }
+    #compass { width: 60px; height: 60px; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="labels"></div>
+<button id="compass" title="North. Click to turn the map north up" aria-label="Turn the map north up">
+  <svg viewBox="-40 -40 80 80"><circle r="37" fill="rgba(255,255,255,0.95)" stroke="#d5dbe2"/>
+    <g id="rose">
+      <path d="M0,-24 L7,0 L0,-4 L-7,0 Z" fill="#b3382c"/><path d="M0,24 L7,0 L0,4 L-7,0 Z" fill="#9aa3ad"/>
+      <text x="0" y="-26" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#b3382c">N</text><text x="30" y="4" text-anchor="middle">E</text><text x="0" y="35" text-anchor="middle">S</text><text x="-30" y="4" text-anchor="middle">W</text>
+    </g></svg>
+</button>
+<div id="status" role="status"></div>
+
+<main id="panel" class="card">
+  <h1>JB Price Skyline</h1>
+  <div class="tagline">Home sales in Johor Bahru in 3D, 2021 to 2026, seen from the rules for foreign buyers</div>
+  <div>Drag to move, right-drag (or two fingers) to turn and tilt. Click a building or marker for details.</div>
+  <div class="links"><a href="case-study.html">Read the case study</a></div>
+
+  <div class="box">
+    <h2>What to show</h2>
+    <div class="grp"><button id="gHigh" class="on">High-rise</button><div class="chips" id="cHigh"></div></div>
+    <div class="grp"><button id="gLand" class="on g-landed">Landed</button><div class="chips" id="cLand"></div></div>
+    <div class="grp"><button id="gNew" class="on g-new">New</button><div class="chips" id="cNew"></div></div>
+    <div class="cap">Only places with</div>
+    <div class="row fill" id="priceRow"><button data-v="all" class="on">any price</button><button data-v="some">a sale of RM1m+</button><button data-v="median">a median of RM1m+</button></div>
+  </div>
+
+  <div class="box">
+    <div class="cap" style="margin-top:0">Colour</div>
+    <div class="row fill" id="colourRow"><button data-v="band" class="on">Price band</button><button data-v="psf">Per sq ft</button><button data-v="kind">Type of home</button></div>
+    <div class="cap">Height of the buildings with sales</div>
+    <div class="row fill" id="modeRow"><button data-v="real" class="on">Real height</button><button data-v="sky">Price per sq ft</button></div>
+    <div id="legendBox" style="margin-top:9px"></div>
+  </div>
+
+  <div class="box">
+    <h2>Go to</h2>
+    <div class="chips" id="areaRow"></div>
+  </div>
+
+  <div class="box">
+    <div class="row" style="justify-content:space-between;align-items:center"><span id="yearLabel">2021 to 2026</span><span><button id="allBtn" class="on">All years</button> <button id="playBtn">Play</button></span></div>
+    <input id="slider" type="range" min="2021" max="2026" step="1" value="2021" aria-label="Year">
+    <div class="ends"><span>2021</span><span>2022</span><span>2023</span><span>2024</span><span>2025</span><span>2026</span></div>
+    <div id="yearNote" class="small"></div>
+  </div>
+
+  <div class="box">
+    <h2>New projects ask well above recent sale prices</h2>
+    <div class="takeaway">Developers are pricing new homes well above what buyers have recently paid nearby. The buyer pays this premium on the first day, and the recorded sales do not show that it can be recovered.</div>
+    <div class="small">Starting price per sq ft against the median of recorded high-rise sales nearby since 2023:</div>
+    <table class="ask" id="askTable"></table>
+    <div class="small" id="askNote" style="margin-top:5px"></div>
+  </div>
+
+  <div class="box">
+    <h2>Did prices rise?</h2>
+    <svg id="chart" role="img" aria-label="Price of the same home, change since 2021, high-rise and landed"></svg>
+    <div class="small" id="indexNote"></div>
+  </div>
+
+  <div class="box small">
+    <b>Rules for foreign buyers.</b> The price bands follow the Malaysia My Second Home (MM2H) rules as at December 2026: a home of RM600,000 or more for Silver, RM1m for Gold and RM2m for Platinum (RM1.5m if paid from the withdrawn deposit). In Johor the state minimum comes on top: generally RM1m. For landed homes in designated international zones, property guides report RM2m. State consent is needed.
+    <br><br><b>Costs on top.</b> Foreign buyers pay 8% stamp duty on homes, everywhere in Malaysia, and Johor charges a levy of 3% of the price. The levy is at least RM30,000, or RM50,000 for a serviced apartment below RM1m. On a home of RM1m, duty and levy come to RM110,000, before legal fees.
+    <br><br>"Available to foreigners" shows "Unconfirmed" unless an official source was found. Rules change, so check the official sources. This page is not advice.
+  </div>
+
+  <div class="box small" id="aboutBox"></div>
+</main>
+<aside id="detail" class="card" aria-live="polite"></aside>
+
+<script>
+// ======================================================================
+// SETTINGS
+// ======================================================================
+const DATA_DIR = "data/";
+const START_VIEW = { longitude: 103.7612, latitude: 1.4652, zoom: 14.7, pitch: 52, bearing: 0, maxPitch: 75, minZoom: 9.8, maxZoom: 18.5 };
+const TILE_ZOOM = 13.4, TILE_RADIUS_M = 6000, TILE_CACHE = 26;      // other buildings: from this zoom, this close to the centre of the view
+const SKY_M_PER_PSF = 0.2, SKY_FLAT_M = 1.5;                        // height by price: metres per RM per sq ft
+const DOT_ZOOM = 13.4;                                              // high-rise sites are dots when seen from further away
+const MIN_SALES_YEAR = 3, PSF_MIN = 200, PSF_MAX = 1400, PLAY_STEP_MS = 1700;
+const BACKGROUND = [223, 227, 230], GROUND = [240, 238, 232], ROAD = [255, 255, 255], PARK = [208, 225, 196], WATER = [176, 206, 227];
+const OTHER = [214, 211, 205], TALL = [190, 194, 200], NO_SALE = [250, 249, 246], SELECTED = [29, 36, 51];
+const ROAD_WIDTH_M = [17, 11, 7];
+const MATERIAL = { ambient: 0.45, diffuse: 0.6, shininess: 12, specularColor: [45, 45, 45] };
+const BAND_LIMITS = [6e5, 1e6, 1.5e6, 2e6];
+const BAND_NAMES = ["below RM600k", "RM600k to 1m", "RM1m to 1.5m", "RM1.5m to 2m", "RM2m+"];
+const BAND_COLOURS = ["#b7d0e4", "#6f9fc6", "#f0b83c", "#e2702e", "#b02a2a"];      // cool below RM1m, warm from RM1m
+const PSF_RAMP = ["#d8ecd9", "#a5d6b2", "#6dbb93", "#3c9b7c", "#1d7766", "#0f5450"];
+const HIGH_KINDS = ["Serviced apartment", "Condominium or apartment", "SOHO/SOFO/SOVO"], LAND_KINDS = ["Terraced house", "Semi-detached or cluster house", "Detached house"];
+const KIND_SHORT = { "Serviced apartment": "Serviced apartment", "Condominium or apartment": "Condominium", "SOHO/SOFO/SOVO": "SOHO, SOFO, SOVO", "Terraced house": "Terraced", "Semi-detached or cluster house": "Semi-detached, cluster", "Detached house": "Detached", "Town house": "Town house" };
+const KIND_COLOURS = { "Serviced apartment": "#1b64be", "Condominium or apartment": "#2f9e8f", "SOHO/SOFO/SOVO": "#7a4fb5", "Terraced house": "#d9a13b", "Semi-detached or cluster house": "#c2571a", "Detached house": "#7d2a1c", "Town house": "#8a8478" };
+const RAIL = { ktm: { c: "#2b5fa8", w: 3 }, freight: { c: "#a9aeb3", w: 2 }, rts: { c: "#d1177a", w: 3.6, dash: [3, 1.4] }, depot: { c: "#e6a5c6", w: 2 } };
+const NOT_AVAILABLE = "Information not available";
+const HSRC_TEXT = { "measured": "measured", "floor count": "from the floor count", "published floors": "from the published floors", "highest floor sold": "estimate, from the highest floor sold", "guess": "estimate" };
+
+// ======================================================================
+// STATE AND HELPERS
+// ======================================================================
+const state = { high: true, land: true, fresh: true, kinds: new Set([...HIGH_KINDS, ...LAND_KINDS]), levels: new Set(["yes", "no"]), price: "all", colour: "band", mode: "real", year: null };
+let SITES = [], ESTATES = [], PROJECTS = [], PRICED = [], TALLB = [], CTX = null, INDEX = null, AREAS = [], FACTS = {}, TILEIDX = [], PSHAPE = [], PHSRC = [];
+let dotsOn = false, sel = null, playing = null, view = START_VIEW, wanted = [], tileTimer = null;
+const tileData = new Map(), tileLoading = new Set();
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = n => n == null ? "n/a" : Math.round(n).toLocaleString("en-GB");
+const money = n => n == null ? "n/a" : n >= 1e6 ? `RM${(n / 1e6).toFixed(2).replace(/\.?0+$/, "")}m` : `RM${fmt(n)}`;
+const signed = (v, nd = 0) => (v > 0 ? "+" : "") + v.toFixed(nd) + "%";
+const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const pairs = f => { const p = []; for (let i = 0; i < f.length; i += 2) p.push([f[i], f[i + 1]]); return p; };
+const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 110574);
+const month = t => ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+t.slice(5) - 1] + " " + t.slice(0, 4);
+const bandOf = p => BAND_LIMITS.filter(l => p >= l).length;
+const safeLink = (url, text) => /^https?:\/\//.test(url || "") ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text);
+function ramp(stops, t) { t = Math.max(0, Math.min(1, t)) * (stops.length - 1); const i = Math.min(Math.floor(t), stops.length - 2), a = hex(stops[i]), b = hex(stops[i + 1]); return a.map((v, k) => Math.round(v + (b[k] - v) * (t - i))); }
+function value(o) {      // sales, price per sq ft and price for the chosen year, or for all years
+  if (state.year === null) return { n: o.sales, psf: o.psf, price: o.price, mill: o.mill };
+  const y = o.years[state.year]; return y ? { n: y[0], psf: y[1], price: y[2], mill: y[3] } : null;
+}
+function visible(o) {
+  if (o.type3 === "new") return state.fresh && state.levels.has(o.confirmed ? "yes" : "no") && (state.price === "all" || (o.pricefrom != null && (o.priceto ?? o.pricefrom) >= 1e6));
+  if (!(o.type3 === "high" ? state.high : state.land) || !o.allKinds.some(k => state.kinds.has(k))) return false;
+  return state.price === "all" || (state.price === "some" ? o.mill > 0 : o.price >= 1e6);
+}
+const isSel = o => sel !== null && sel.type3 === o.type3 && sel.id === o.id;
+function colourOf(o) {
+  const v = value(o); if (!v) return hex("#f4f2ed");
+  if (state.colour === "kind") return hex(KIND_COLOURS[o.kind]);
+  if (state.colour === "psf") return v.psf == null ? hex("#f4f2ed") : ramp(PSF_RAMP, (v.psf - PSF_MIN) / (PSF_MAX - PSF_MIN));
+  return hex(BAND_COLOURS[bandOf(v.price)]);
+}
+const toHex = c => "#" + c.slice(0, 3).map(v => v.toString(16).padStart(2, "0")).join("");
+
+// ======================================================================
+// OTHER BUILDINGS, loaded in tiles as the view comes near them
+// ======================================================================
+function decode(rows, t) {      // whole numbers in steps of 0.00001 degrees, each point counted from the one before
+  return rows.map(r => { let x = t.x + r[2], y = t.y + r[3]; const poly = [[x / 1e5, y / 1e5]]; for (let i = 4; i < r.length; i += 2) { x += r[i]; y += r[i + 1]; poly.push([x / 1e5, y / 1e5]); } return { h: r[0], poly }; });
+}
+function updateTiles() {
+  const c = [view.longitude, view.latitude], want = view.zoom < TILE_ZOOM ? [] : TILEIDX.filter(t => metres(c, [Math.max(t.box[0], Math.min(c[0], t.box[2])), Math.max(t.box[1], Math.min(c[1], t.box[3]))]) < TILE_RADIUS_M);
+  const changed = want.map(t => t.tile).join() !== wanted.join(); wanted = want.map(t => t.tile);
+  want.forEach(t => {
+    if (tileData.has(t.tile) || tileLoading.has(t.tile)) return;
+    tileLoading.add(t.tile);
+    fetch(`${DATA_DIR}tiles/${t.tile}.json`).then(r => r.json()).then(rows => {
+      tileData.set(t.tile, decode(rows, t));
+      while (tileData.size > TILE_CACHE) { const old = [...tileData.keys()].find(k => !wanted.includes(k)); if (!old) break; tileData.delete(old); }
+    }).catch(() => {}).finally(() => { tileLoading.delete(t.tile); status(); redraw(); });
+  });
+  const dots = view.zoom < DOT_ZOOM; status(); if (changed || dots !== dotsOn) { dotsOn = dots; redraw(); }
+}
+function status() {
+  const t = tileLoading.size ? "Loading buildings..." : view.zoom < TILE_ZOOM ? "Zoom in to see all buildings" : "";
+  $("status").textContent = t; $("status").style.display = t ? "block" : "none";
+}
+
+// ======================================================================
+// LAYERS
+// ======================================================================
+const icon = (shape, fill, stroke) => { const id = shape + fill + stroke;
+  const d = shape === "house" ? "M32 7 L58 30 L58 57 L6 57 L6 30 Z" : "M32 4 L60 32 L32 60 L4 32 Z";
+  return { id, width: 64, height: 64, url: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/></svg>`) }; };
+function layers() {
+  const L = [], sky = state.mode === "sky", key = [state.colour, state.year, state.high, state.price, [...state.kinds].join(), sel && sel.type3 + sel.id].join("|");
+  if (!CTX) return L;
+  const flat = (id, data, c) => L.push(new deck.SolidPolygonLayer({ id, data, getPolygon: d => pairs(d), getFillColor: c }));
+  const path = (id, data, p) => L.push(new deck.PathLayer({ id, data, widthUnits: "pixels", capRounded: true, jointRounded: true, ...p }));
+  flat("ground", CTX.ground, GROUND); flat("parks", CTX.parks, PARK); flat("sea", CTX.sea, WATER); flat("water", CTX.water, WATER);
+  path("rivers", CTX.rivers, { getPath: d => pairs(d), getColor: WATER, getWidth: 9, widthUnits: "meters", widthMinPixels: 0.8 });
+  path("roads", CTX.roads, { getPath: d => pairs(d[1]), getColor: ROAD, getWidth: d => ROAD_WIDTH_M[d[0]], widthUnits: "meters", widthMinPixels: 0.6 });
+  path("boundary", CTX.boundary, { getPath: d => pairs(d.concat(d.slice(0, 2))), getColor: [110, 120, 130], getWidth: 1.5, extensions: [new deck.PathStyleExtension({ dash: true })], getDashArray: [7, 5] });
+  CTX.rail.forEach(r => { const s = RAIL[r.id];
+    path("railcase" + r.id, r.paths, { getPath: d => pairs(d), getColor: [255, 255, 255, 235], getWidth: s.w + 2.6 });
+    path("rail" + r.id, r.paths.map(p => ({ p, rail: r })), { getPath: d => pairs(d.p), getColor: hex(s.c), getWidth: s.w, pickable: true, capRounded: !s.dash, ...(s.dash ? { extensions: [new deck.PathStyleExtension({ dash: true })], getDashArray: s.dash } : {}) }); });
+  L.push(new deck.ScatterplotLayer({ id: "stations", data: CTX.stations, getPosition: d => [d.lon, d.lat], getRadius: 30, radiusMinPixels: 5, radiusMaxPixels: 10, getFillColor: [255, 255, 255], stroked: true, getLineColor: d => hex(RAIL[d.kind].c), lineWidthUnits: "pixels", getLineWidth: 3, pickable: true }));
+  const solid = (id, data, p) => L.push(new deck.SolidPolygonLayer({ id, data, extruded: true, getPolygon: b => b.poly, getElevation: b => sky ? SKY_FLAT_M : b.h, material: MATERIAL, ...p, updateTriggers: { getElevation: [state.mode], ...(p.updateTriggers || {}) } }));
+  wanted.forEach(k => { const d = tileData.get(k); if (d) solid("tile" + k, d, { getFillColor: OTHER }); });
+  solid("tall", TALLB, { getFillColor: TALL, pickable: true });
+  solid("priced", PRICED, { pickable: true, autoHighlight: true, highlightColor: [255, 255, 255, 90],
+    getPolygon: b => sky || !b.base ? b.poly : b.raised,
+    getElevation: b => { if (!sky) return b.h - b.base; const s = SITES[b.site], v = visible(s) && value(s); return !v || v.psf == null || b.podium ? SKY_FLAT_M : v.psf * SKY_M_PER_PSF; },
+    getFillColor: b => { const s = SITES[b.site]; if (!visible(s)) return OTHER; if (isSel(s)) return SELECTED; const v = value(s); return v ? [...colourOf(s), v.n < MIN_SALES_YEAR && state.year !== null ? 130 : 255] : NO_SALE; },
+    updateTriggers: { getPolygon: [state.mode], getElevation: [state.mode, key], getFillColor: [key] } });
+  const top = { depthCompare: "always", depthWriteEnabled: false };
+  if (sel && sel.type3 !== "high") L.push(new deck.ScatterplotLayer({ id: "selring", data: [sel], getPosition: d => [d.lon, d.lat], getRadius: 21, radiusUnits: "pixels", billboard: true, filled: true, getFillColor: [255, 255, 255, 150], stroked: true, getLineColor: SELECTED, lineWidthUnits: "pixels", getLineWidth: 3, parameters: top }));
+  if (view.zoom < DOT_ZOOM) L.push(new deck.ScatterplotLayer({ id: "sitedots", data: SITES.filter(visible), getPosition: d => [d.lon, d.lat], getRadius: d => 5 + Math.min(5, Math.sqrt(d.mill) * 0.4), radiusUnits: "pixels", billboard: true, getFillColor: colourOf, stroked: true, getLineColor: d => isSel(d) ? SELECTED : [255, 255, 255], lineWidthUnits: "pixels", getLineWidth: 1.6, pickable: true, parameters: top, updateTriggers: { getFillColor: [key], getLineColor: [key] } }));
+  L.push(new deck.IconLayer({ id: "estates", data: ESTATES.filter(visible), getPosition: d => [d.lon, d.lat], getIcon: d => icon("house", toHex(colourOf(d)), isSel(d) ? "#1d2433" : "#ffffff"), getSize: d => 17 + Math.min(13, Math.sqrt(d.mill) * 0.75), sizeUnits: "pixels", pickable: true, parameters: top, updateTriggers: { getIcon: [key] } }));
+  L.push(new deck.IconLayer({ id: "projects", data: PROJECTS.filter(visible), getPosition: d => [d.lon, d.lat], getIcon: d => d.confirmed ? icon("diamond", "#1d2433", "#ffffff") : icon("diamond", "#ffffff", "#1d2433"), getSize: 21, sizeUnits: "pixels", pickable: true, parameters: top }));
+  return L;
+}
+const lighting = new deck.LightingEffect({ ambient: new deck.AmbientLight({ color: [255, 255, 255], intensity: 1.5 }), key: new deck.DirectionalLight({ color: [255, 248, 236], intensity: 1.35, direction: [-3, -5, -2] }), fill: new deck.DirectionalLight({ color: [220, 230, 255], intensity: 0.35, direction: [4, 3, -1] }) });
+const objectOf = info => !info || !info.object || !info.layer ? null : info.layer.id === "priced" ? (visible(SITES[info.object.site]) ? SITES[info.object.site] : null) : ["estates", "projects", "sitedots"].includes(info.layer.id) ? info.object : null;
+const TIP = { background: "#fff", color: "#1d2433", boxShadow: "0 1px 6px rgba(0,0,0,0.25)", borderRadius: "5px" };
+function tooltip(info) {
+  const o = objectOf(info), out = t => ({ html: `<div class="tip">${t}</div>`, style: TIP });
+  if (o && o.type3 === "new") return out(`<b>${esc(o.name)}</b><br>New project, ${o.confirmed ? "confirmed by the developer" : "not confirmed"}<br>${o.pricefrom ? "from " + money(o.pricefrom) : o.confirmed ? "no price published" : "no price shown"}`);
+  if (o) { const v = value(o); return out(`<b>${esc(o.name)}</b><br>${v ? `median ${money(v.price)}, ${plural(v.n, "sale")}${state.year ? " in " + state.year : ""}` : `no sale recorded in ${state.year}`}<br>Completion year: ${esc(o.completion)}`); }
+  if (!info.object || !info.layer) return null;
+  const id = info.layer.id, d = info.object;
+  if (id === "stations") return out(`<b>${esc(d.name)}</b><br>${esc(d.services)}<br>${esc(d.status)}`);
+  if (id.startsWith("rail") && d.rail) return out(`<b>${esc(d.rail.name)}</b>`);
+  if (id === "tall") return out(`<b>${esc(d.name || "Tall building")}</b><br>about ${fmt(d.h)} m, no sales matched`);
+  return null;
+}
+const pad = () => innerWidth > 760 ? { left: innerWidth > 1080 ? 368 : 332, right: 0, top: 0, bottom: 0 } : { left: 0, right: 0, top: 0, bottom: Math.round(innerHeight * 0.4) };
+const map = new deck.Deck({
+  parent: $("map"), initialViewState: START_VIEW, controller: { inertia: 300 }, effects: [lighting], views: new deck.MapView({ padding: pad() }), pickingRadius: 4, layers: [], parameters: { clearColor: BACKGROUND.map(v => v / 255).concat(1) },
+  onAfterRender: () => placeLabels(), getTooltip: tooltip, onClick: info => select(objectOf(info)),
+  onViewStateChange: ({ viewState }) => { view = viewState; rose(); clearTimeout(tileTimer); tileTimer = setTimeout(updateTiles, 220); }
+});
+const rose = () => $("rose").setAttribute("transform", `rotate(${-view.bearing})`);
+function fly(to, ms = 1600) { map.setProps({ initialViewState: { ...view, ...to, transitionDuration: ms, transitionInterpolator: ms > 1000 ? new deck.FlyToInterpolator() : new deck.LinearInterpolator(["bearing"]) } }); }
+$("compass").onclick = () => fly({ bearing: 0 }, 700);
+function redraw() { map.setProps({ layers: layers() }); }
+function refresh() { redraw(); legend(); yearNote(); drawIndex(); labelColours(); if (sel) detail(); placeLabels(); }
+
+// ======================================================================
+// LABELS: HTML above the map; the more important label comes first, one that would overlap is hidden
+// ======================================================================
+let LABS = [];
+function makeLabel(text, cls, extra) {
+  const d = document.createElement("div"); d.className = "lab " + cls; d.textContent = text; $("labels").appendChild(d);
+  d.style.display = "block"; const w = d.offsetWidth, h = d.offsetHeight; d.style.display = "none"; return { div: d, w, h, shown: false, ...extra };
+}
+function buildLabels() {
+  $("labels").innerHTML = ""; LABS = [];
+  AREAS.filter(a => a.km).forEach(a => { const l = makeLabel(a.name, "area", { kind: "area", lon: a.lon, lat: a.lat, prio: 1 }); l.div.onclick = () => fly({ longitude: a.lon, latitude: a.lat, zoom: a.zoom }); LABS.push(l); });
+  CTX.stations.forEach(s => { const l = makeLabel(s.name + (s.kind === "rts" ? " (RTS)" : ""), "st", { kind: "st", lon: s.lon, lat: s.lat, prio: 0, main: ["Bukit Chagar", "JB Sentral"].includes(s.name) }); l.div.style.background = RAIL[s.kind].c; LABS.push(l); });
+  const add = (o, prio, rank) => { const l = makeLabel(o.name, "go" + (o.type3 === "new" ? " new" : ""), { kind: "obj", o, lon: o.lon, lat: o.lat, prio, rank }); l.div.onclick = () => select(o); LABS.push(l); };
+  SITES.forEach(s => add(s, s.price >= 1e6 ? 2 : s.mill ? 4 : 6, s.mill * 100 + s.sales)); ESTATES.forEach(e => add(e, e.price >= 1e6 ? 4 : 5, e.mill)); PROJECTS.forEach(p => add(p, p.confirmed ? 3 : 5, 1));
+  const seen = new Set(); TALLB.filter(b => b.name && b.h >= 80 && !seen.has(b.name) && seen.add(b.name)).forEach(b => LABS.push(makeLabel(b.name, "tall", { kind: "tall", lon: b.poly[0][0], lat: b.poly[0][1], h0: b.h, prio: 7, rank: b.h })));
+  LABS.sort((a, b) => a.prio - b.prio || (b.rank || 0) - (a.rank || 0)); labelColours();
+}
+function labelColours() { LABS.forEach(l => { if (l.kind === "obj" && l.o.type3 !== "new") l.div.style.borderLeftColor = toHex(colourOf(l.o)); }); }
+function labelTop(l) {
+  const sky = state.mode === "sky"; if (l.kind === "tall") return sky ? 3 : l.h0 + 6; if (l.kind !== "obj" || l.o.type3 !== "high") return 0;
+  const v = value(l.o); return (sky ? (v && v.psf ? v.psf * SKY_M_PER_PSF : 3) : l.o.height || 10) + 8;
+}
+function wantLabel(l, z) {
+  if (l.kind === "area") return z < 13; if (l.kind === "st") return z >= 12.4 || (l.main ? z >= 11.5 : false) || (z < 12.4 && z > 10.4 && !l.main);
+  if (l.kind === "tall") return z >= 15.4; const o = l.o; if (!visible(o)) return false; if (isSel(o)) return true;
+  if (o.type3 === "new") return z >= (o.confirmed ? 14 : 14.8); return z >= (o.price >= 1e6 ? 13 : o.mill >= 20 ? 14 : o.mill ? 14.8 : 15.4);
+}
+function placeLabels() {
+  const vp = map.isInitialized && map.getViewports()[0]; if (!vp || !LABS.length) return;
+  const placed = [], fits = (x, y, w, h) => !placed.some(p => x < p[2] && x + w > p[0] && y < p[3] && y + h > p[1]);
+  const order = sel ? [...LABS.filter(l => l.kind === "obj" && isSel(l.o)), ...LABS.filter(l => !(l.kind === "obj" && isSel(l.o)))] : LABS;
+  for (const l of order) {
+    let ok = false; const s = l.kind === "obj" && isSel(l.o);
+    if (wantLabel(l, vp.zoom)) {
+      let [x, y, depth] = vp.project([l.lon, l.lat, labelTop(l)]);
+      if (x > -50 && x < vp.width + 50 && y > 0 && y < vp.height + 20 && depth < 1) {
+        const high = l.kind === "tall" || (l.kind === "obj" && l.o.type3 === "high"), x0 = l.kind === "st" ? x + 12 : x - l.w / 2, y0 = l.kind === "st" ? y - l.h / 2 : high ? y - l.h : l.kind === "area" ? y - l.h / 2 : y + 14;
+        if (s || fits(x0 - 3, y0 - 2, l.w + 6, l.h + 4)) { placed.push([x0 - 3, y0 - 2, x0 + l.w + 3, y0 + l.h + 2]); l.div.style.transform = `translate(${Math.round(x0)}px, ${Math.round(y0)}px)`; ok = true; }
+      }
+    }
+    if (ok !== l.shown) { l.div.style.display = ok ? "block" : "none"; l.shown = ok; } if (l.kind === "obj") l.div.classList.toggle("sel", s);
+  }
+}
+
+// ======================================================================
+// PANEL
+// ======================================================================
+const HOUSE = c => `<svg width="15" height="15" viewBox="0 0 64 64"><path d="M32 5 L60 30 L60 59 L4 59 L4 30 Z" fill="${c}" stroke="#9aa3ad" stroke-width="3"/></svg>`;
+const DIAMOND = (c, s) => `<svg width="15" height="15" viewBox="0 0 64 64"><path d="M32 4 L60 32 L32 60 L4 32 Z" fill="${c}" stroke="${s}" stroke-width="6"/></svg>`;
+function legend() {
+  const S = SITES.filter(visible), E = ESTATES.filter(visible); let h = "";
+  if (state.colour === "band") h += `<div class="small">Median price of the place${state.year ? " in " + state.year : ""}. The MM2H and state minimums sit at the edges of the bands.</div>` + BAND_NAMES.map((b, i) => {
+    const c = l => l.filter(o => { const v = value(o); return v && bandOf(v.price) === i; }).length;
+    return `<div class="legend"><span class="swatch" style="background:${BAND_COLOURS[i]}"></span><span>${i > 1 ? `<b>${b}</b>` : b}: ${plural(c(S), "high-rise site")}, ${plural(c(E), "estate")}</span></div>`; }).join("");
+  else if (state.colour === "psf") h += `<div class="ramp" style="background:linear-gradient(90deg, ${PSF_RAMP.join(", ")})"></div><div class="ends"><span>RM${PSF_MIN} or less</span><span>median per sq ft</span><span>RM${fmt(PSF_MAX)}+</span></div><div class="small">Landed homes: price divided by the floor area of the house, land included.</div>`;
+  else h += [...HIGH_KINDS, ...LAND_KINDS].map(k => `<div class="legend"><span class="swatch" style="background:${KIND_COLOURS[k]}"></span><span>${k}</span></div>`).join("") + `<div class="small">An estate with several types shows its main type. SOHO (small office, home office), SOFO (small office, flexible office) and SOVO (small office, versatile office) are developers' terms, not legal ones. Such units usually stand on commercial land.</div>`;
+  if (state.mode === "sky") h += `<div class="small" style="margin-top:4px"><b>Height shows price:</b> 100 m stands for RM${fmt(100 / SKY_M_PER_PSF)} per sq ft. Only high-rise buildings rise.</div>`;
+  h += `<div style="margin-top:7px;display:grid;grid-template-columns:1fr 1fr;gap:0 10px"><div class="legend">${HOUSE("#c9ced6")}<span>landed estate</span></div><div class="legend"><span class="swatch" style="border-radius:50%;width:12px;height:12px;background:#c9ced6;border-color:#9aa3ad"></span><span>high-rise, from afar</span></div>
+    <div class="legend">${DIAMOND("#1d2433", "#1d2433")}<span>new, confirmed</span></div><div class="legend">${DIAMOND("#fff", "#1d2433")}<span>new, not confirmed</span></div>` +
+    CTX.rail.map(r => `<div class="legend"><span class="line" style="border-color:${RAIL[r.id].c};${RAIL[r.id].dash ? "border-top-style:dashed" : ""}"></span><span>${esc(r.id === "rts" ? "RTS Link (being built)" : r.name)}</span></div>`).join("") + `</div>`;
+  $("legendBox").innerHTML = h;
+}
+function yearNote() {
+  $("yearLabel").textContent = state.year ?? "2021 to 2026"; $("allBtn").classList.toggle("on", state.year === null);
+  const c = l => l.filter(visible).reduce((a, o) => { const v = value(o); return v ? [a[0] + v.n, a[1] + 1] : a; }, [0, 0]), a = c(SITES), b = c(ESTATES);
+  $("yearNote").innerHTML = `${plural(a[0], "high-rise sale")} at ${plural(a[1], "site")}, ${plural(b[0], "landed sale")} in ${plural(b[1], "estate")}.` + (state.year >= 2025 ? " This year is incomplete." : state.year === 2021 ? " The records of 2021 are thin." : "");
+}
+function askTable() {
+  const p = PROJECTS.filter(o => o.overnear != null).sort((a, b) => b.overnear - a.overnear); $("askTable").innerHTML = "";
+  p.forEach(o => { const tr = document.createElement("tr"); tr.innerHTML = `<td><button>${esc(o.name)}</button></td><td style="color:${o.overnear > 0 ? "var(--ask)" : "var(--ink)"}">${signed(o.overnear)}</td>`; tr.querySelector("button").onclick = () => { state.fresh = true; state.levels.add("yes"); state.price = "all"; syncButtons(); select(o); fly({ longitude: o.lon, latitude: o.lat, zoom: 15.2 }); }; $("askTable").appendChild(tr); });
+  $("askNote").innerHTML = `${FACTS.above} of ${FACTS.compared} start above the median nearby, the middle one by ${FACTS.overnear}%. For homes of a similar size, all ${FACTS.comparedlike} that can be compared ask more (${FACTS.overlikelow}% to ${FACTS.overlikehigh}%). Starting price divided by the smallest size, before rebates. New buildings normally cost more than old ones.<br><br><b>Many homes are coming:</b> about ${fmt(Math.round(FACTS.newunits / 100) * 100)} announced in ${FACTS.newunitsprojects} high-rise projects (a rough figure), against about ${fmt(Math.round(FACTS.highriseperyear / 100) * 100)} recorded high-rise sales a year. In the whole state of Johor, ${fmt(FACTS.unsoldserviced)} completed serviced apartments were unsold in the first half of 2026.`;
+}
+function drawIndex() {
+  const svg = $("chart"), W = svg.clientWidth || 320, H = 170, m = { l: 38, r: 66, t: 8, b: 20 }, ys = INDEX.years, lo = -5, hi = 30;
+  const x = i => m.l + i / (ys.length - 1) * (W - m.l - m.r), y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); let s = "";
+  [0, 10, 20, 30].forEach(v => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#e9ecf0" : "#9aa3ad"}"/><text x="${m.l - 5}" y="${y(v) + 3.5}" text-anchor="end">${v ? "+" + v + "%" : 0}</text>`);
+  ys.forEach((t, i) => s += `<text x="${x(i)}" y="${H - 4}" text-anchor="middle" ${t === state.year ? 'style="fill:#1d2433;font-weight:700"' : ""}>${t}</text>`);
+  [["landed", "#c08a3e", "landed"], ["highrise", "#1b64be", "high-rise"]].forEach(([k, c, name]) => { const d = INDEX[k], pt = a => a.map((v, i) => [x(i), y(v)].map(q => q.toFixed(1)).join());
+    s += `<polygon points="${pt(d.low).concat(pt(d.high).reverse()).join(" ")}" fill="${c}" opacity="0.14"/><polyline points="${pt(d.same).slice(0, 4).join(" ")}" fill="none" stroke="${c}" stroke-width="2.2"/><polyline points="${pt(d.same).slice(3).join(" ")}" fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+    d.same.forEach((v, i) => s += `<circle cx="${x(i)}" cy="${y(v)}" r="3.6" fill="${c}" stroke="#fff" stroke-width="1.2"><title>${name}, ${ys[i]}: ${signed(v, 1)} (95% range ${signed(d.low[i], 1)} to ${signed(d.high[i], 1)}), ${fmt(d.sales[i])} sales</title></circle>`);
+    s += `<text x="${W - m.r + 8}" y="${y(d.same[5]) - 1}" style="fill:#1d2433;font-size:11.5px">${name}</text><text x="${W - m.r + 8}" y="${y(d.same[5]) + 12}" style="fill:#1d2433;font-size:11.5px">${signed(d.same[5], 1)}</text>`; });
+  svg.innerHTML = s;
+  $("indexNote").innerHTML = `Price of the same home, change since 2021 (95% range shaded). Landed and high-rise prices kept pace until 2023. Since 2024, landed homes have moved ahead. The dashed years are incomplete.`;
+}
+const bandTag = p => { const i = bandOf(p); return `<span class="tag" style="background:${BAND_COLOURS[i]}${i === 4 ? ";color:#fff" : ""}">${BAND_NAMES[i]}</span>`; };
+function yearsChart(o) {
+  const W = 290, H = 96, m = { l: 48, r: 14, t: 10, b: 17 }, ys = INDEX.years, pts = ys.map((t, i) => ({ t, i, v: o.years[t] })).filter(p => p.v && p.v[2] != null); if (!pts.length) return "";
+  const v = pts.map(p => p.v[2]), lo = Math.min(...v) * 0.92, hi = Math.max(...v) * 1.08, x = i => m.l + i / 5 * (W - m.l - m.r), y = p => m.t + (hi - p) / (hi - lo) * (H - m.t - m.b), full = pts.filter(p => p.v[0] >= MIN_SALES_YEAR);
+  const lab = n => n >= 1e6 ? (n / 1e6).toFixed(2) + "m" : Math.round(n / 1000) + "k";
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">`; [Math.min(...v), Math.max(...v)].filter((a, i, l) => l.indexOf(a) === i).forEach(a => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(a)}" y2="${y(a)}" stroke="#e9ecf0"/><text x="${m.l - 6}" y="${y(a) + 3.5}" text-anchor="end">${lab(a)}</text>`);
+  if (lo < 1e6 && hi > 1e6) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(1e6)}" y2="${y(1e6)}" stroke="#e2702e" stroke-dasharray="4 3"/>`;
+  s += `<polyline points="${full.map(p => x(p.i) + "," + y(p.v[2])).join(" ")}" fill="none" stroke="#1d2433" stroke-width="2"/>`;
+  pts.forEach(p => s += `<circle cx="${x(p.i)}" cy="${y(p.v[2])}" r="4" fill="${p.v[0] < MIN_SALES_YEAR ? "#fff" : "#1d2433"}" stroke="#1d2433" stroke-width="1.6"><title>${p.t}: ${money(p.v[2])}, ${plural(p.v[0], "sale")}</title></circle>`);
+  ys.forEach((t, i) => s += `<text x="${x(i)}" y="${H - 3}" text-anchor="middle" ${t === state.year ? 'style="fill:#1d2433;font-weight:700"' : ""}>${t}</text>`);
+  return `<div class="cap">Median price each year (open dot: fewer than ${MIN_SALES_YEAR} sales${lo < 1e6 && hi > 1e6 ? "; orange line: RM1m" : ""})</div>${s}</svg>`;
+}
+function select(o) { sel = o || null; $("detail").style.display = sel ? "block" : "none"; if (sel) $("detail").scrollTop = 0; refresh(); }
+function detail() {
+  const o = sel, rows = [], row = (k, v, key) => rows.push(`<tr${key ? ' class="key"' : ""}><td>${k}</td><td>${v}</td></tr>`); let h = `<button class="close" aria-label="Close">×</button>`;
+  const table = () => `<table class="kv" style="margin-top:8px">${rows.join("")}</table>`;
+  if (o.type3 === "new") {
+    h += `<div class="dtype">New project, ${o.confirmed ? "confirmed by the developer" : "not confirmed"}</div><div class="dname">${esc(o.name)}</div><div>${esc(o.type)}${o.tenure ? ", " + esc(o.tenure.toLowerCase()) : ""}<br>${esc(o.developer)}</div>`;
+    if (o.pricefrom) h += `<div class="dprice">from ${money(o.pricefrom)}</div><div class="small">${o.priceto ? "to " + money(o.priceto) + ", " : ""}from the developer's own announcement or listing, so it may have changed since</div>`;
+    if (o.overnear != null) h += `<div class="takeaway"><b>${o.overnear > 0 ? `${o.overnear}% above` : `${-o.overnear}% below`} recent sales nearby</b><br>Starts at about RM${fmt(o.askpsf)} per sq ft. The median of ${fmt(o.nearsales)} recorded high-rise sales within ${o.nearkm} km since 2023 is RM${fmt(o.nearpsf)}.${o.overlike != null ? ` Against homes of a similar size: ${signed(o.overlike)}.` : ""}</div>`;
+    row("Completion", esc(o.completion), true); row("Available to foreigners", esc(o.foreign), true);
+    if (o.confirmed) { if (!o.pricefrom) row("Price", "Not published by the developer"); if (o.sizemin) row("Size", `${fmt(o.sizemin)}${o.sizemax && o.sizemax !== o.sizemin ? " to " + fmt(o.sizemax) : ""} sq ft`); if (o.reach && o.reach !== "Not known") row("Units at RM1m or more", esc(o.reach) + (/Perhaps|Unlikely/.test(o.reach) ? " (estimate from size and starting price)" : "")); }
+    else row("Price and size", "Not shown, because the developer has not confirmed them");
+    if (o.status) row("Status", esc(o.status)); row("Place", esc([o.address, o.area].filter(Boolean).join(", "))); row("Distance", `${o.km} km from Bukit Chagar station, in a straight line`);
+    row("Position", o.position === "area only" ? "Only the area is known, so the marker is not exact" : "Building site on the map"); if (o.link) row("Link", safeLink(o.link, new URL(o.link).hostname.replace("www.", ""))); row("Checked", esc(o.checked));
+    h += table();
+  } else {
+    const v = value(o), high = o.type3 === "high", span = state.year ?? o.first === o.last ? month(o.first) : `${month(o.first)} to ${month(o.last)}`;
+    h += `<div class="dtype">${high ? "High-rise" : "Landed estate"}</div><div class="dname">${esc(o.name)}</div><div>${esc(high ? o.kind : "Mainly " + o.kind.toLowerCase() + "s")}, ${esc(o.tenure.toLowerCase())}, ${esc(o.mukim)}</div>`;
+    h += v ? `<div class="dprice">${money(v.price)} ${bandTag(v.price)}</div><div class="small">median of ${plural(v.n, "recorded sale")}, ${span}</div>` : `<div class="dprice" style="font-size:17px">No sale recorded in ${state.year}</div>`;
+    const src = o.completion === NOT_AVAILABLE ? "" : `<div class="small">${o.yearnote ? (/^([A-Z][a-z]{2} )?\d.*\)$/.test(o.yearnote) ? "Also found: " : "") + esc(o.yearnote) + ". " : ""}Source: ${safeLink(o.yearlink, o.yearsource || "not given")}</div>`;
+    row("Completion year", esc(o.completion) + src, true); row("Available to foreigners", esc(o.foreign), true); row("Sales of RM1m or more", `${fmt(o.mill)} of ${fmt(o.sales)}${o.twomill ? `, ${fmt(o.twomill)} of them RM2m or more` : ""}`, true);
+    if (v && v.psf != null) row("Per sq ft", `RM${fmt(v.psf)}${high ? "" : " of floor area, land included"}`);
+    if (high) { row("Typical size", `${fmt(o.sqft)} sq ft`); const b = PRICED.filter(q => q.site === o.id), est = b.some(q => ["tower assumed", "square"].includes(PSHAPE[q.shape])); row("Height", `about ${fmt(o.height)} m (${HSRC_TEXT[PHSRC[o.hsrc]] || "estimate"})${est ? '<div class="small">The shape on the map is assumed, because no outline of the tower was found.</div>' : ""}`); }
+    else row("Price range", `8 in 10 sales between ${money(o.low)} and ${money(o.high)}`);
+    row("Distance", `${o.km} km from Bukit Chagar station, in a straight line`);
+    h += table();
+    if (high) h += `<div class="cap">Its sales by price, all years</div><div class="bandbar">${o.bands.map((p, i) => p ? `<span style="width:${p}%;background:${BAND_COLOURS[i]}" title="${BAND_NAMES[i]}: ${p}%"></span>` : "").join("")}</div><div class="small">${o.bands.map((p, i) => p ? `${BAND_NAMES[i]} ${p}%` : "").filter(Boolean).join(", ")}</div>`;
+    else h += `<div class="cap">Types of house, all years (floor and plot in sq ft)</div><table class="kinds"><tr><th>Type</th><th>sales</th><th>median</th><th>floor</th><th>plot</th></tr>${o.kinds.map(k => `<tr><td>${KIND_SHORT[k.kind] || esc(k.kind)}</td><td>${fmt(k.sales)}</td><td>${k.price >= 1e6 ? (k.price / 1e6).toFixed(2) + "m" : Math.round(k.price / 1000) + "k"}</td><td>${fmt(k.sqft)}</td><td>${fmt(k.plot)}</td></tr>`).join("")}</table>`;
+    h += yearsChart(o); if (!high) h += `<div class="small" style="margin-top:6px">The marker shows the estate, not a single house. It stands in the middle of the roads that were found.</div>`;
+  }
+  $("detail").innerHTML = h; $("detail").querySelector(".close").onclick = () => select(null);
+}
+
+// ======================================================================
+// CONTROLS
+// ======================================================================
+function syncButtons() {
+  $("gHigh").classList.toggle("on", state.high); $("gLand").classList.toggle("on", state.land); $("gNew").classList.toggle("on", state.fresh);
+  document.querySelectorAll("#cHigh button, #cLand button, #cNew button").forEach(b => { b.classList.toggle("on", (b.dataset.k ? state.kinds : state.levels).has(b.dataset.k || b.dataset.l)); b.setAttribute("aria-pressed", b.classList.contains("on")); });
+  [["priceRow", "price"], ["colourRow", "colour"], ["modeRow", "mode"]].forEach(([id, k]) => $(id).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === state[k])));
+}
+const changed = () => { if (sel && !visible(sel)) { sel = null; $("detail").style.display = "none"; } syncButtons(); refresh(); };
+[["gHigh", "high"], ["gLand", "land"], ["gNew", "fresh"]].forEach(([id, k]) => $(id).onclick = () => { state[k] = !state[k]; changed(); });
+function chips(id, list, attr, set) { list.forEach(([v, t]) => { const b = document.createElement("button"); b.textContent = t; b.dataset[attr] = v; b.onclick = () => { set.has(v) ? set.delete(v) : set.add(v); changed(); }; $(id).appendChild(b); }); }
+chips("cHigh", HIGH_KINDS.map(k => [k, KIND_SHORT[k]]), "k", state.kinds); chips("cLand", LAND_KINDS.map(k => [k, KIND_SHORT[k]]), "k", state.kinds); chips("cNew", [["yes", "Confirmed"], ["no", "Not confirmed"]], "l", state.levels);
+[["priceRow", "price"], ["colourRow", "colour"], ["modeRow", "mode"]].forEach(([id, k]) => $(id).querySelectorAll("button").forEach(b => b.onclick = () => { state[k] = b.dataset.v; changed(); }));
+function stop() { clearInterval(playing); playing = null; $("playBtn").textContent = "Play"; }
+const setYear = y => { state.year = y; if (y) $("slider").value = y; refresh(); };
+$("slider").oninput = () => { stop(); setYear(+$("slider").value); }; $("allBtn").onclick = () => { stop(); setYear(null); };
+$("playBtn").onclick = () => { if (playing) return stop(); $("playBtn").textContent = "Stop"; setYear(state.year === null || state.year === 2026 ? 2021 : state.year + 1); playing = setInterval(() => state.year >= 2026 ? stop() : setYear(state.year + 1), PLAY_STEP_MS); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && sel) select(null); });
+
+// ======================================================================
+// DATA
+// ======================================================================
+const get = f => fetch(DATA_DIR + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
+Promise.all(["sites", "estates", "projects", "priced", "tall", "context", "index", "areas", "facts", "tiles"].map(f => get(f + ".json"))).then(async ([s, e, p, pr, ta, ctx, idx, ar, fa, ti]) => {
+  SITES = s.map(o => ({ ...o, type3: "high", allKinds: o.kinds.split("; ").map(k => k.replace(/ \d+$/, "")) })); ESTATES = e.map(o => ({ ...o, type3: "land", allKinds: o.kinds.map(k => k.kind) })); PROJECTS = p.map(o => ({ ...o, type3: "new" }));
+  CTX = ctx; INDEX = idx; AREAS = ar; FACTS = fa; TILEIDX = ti.tiles; PSHAPE = pr.shape; PHSRC = pr.hsrc;
+  PRICED = pr.rows.map(r => { const poly = pairs(r[5]); return { h: r[0], base: r[1] || 0, shape: r[3], site: r[4], poly, raised: poly.map(q => [...q, r[1] || 0]) }; });
+  const withTower = new Set(PRICED.filter(b => pr.shape[b.shape] !== "base").map(b => b.site)); PRICED.forEach(b => b.podium = pr.shape[b.shape] === "base" && withTower.has(b.site));
+  TALLB = ta.rows.map(r => ({ h: r[0], name: r[2], poly: pairs(r[3]) }));
+  AREAS.forEach(a => { const b = document.createElement("button"); b.textContent = a.name; b.title = `${a.sites} high-rise sites, ${a.estates} landed estates, ${a.projects} new projects`; b.onclick = () => fly({ longitude: a.lon, latitude: a.lat, zoom: a.zoom, pitch: a.km ? 50 : 30, bearing: 0 }); $("areaRow").appendChild(b); });
+  $("aboutBox").innerHTML = `<b>About the data.</b> ${fmt(FACTS.sales)} recorded sales from ${month(FACTS.firstmonth)} to ${month(FACTS.lastmonth)} in the district of Johor Bahru. The file does not say whether the seller was a developer or an owner. The map holds ${FACTS.highriseplaced}% of the high-rise sales, but ${FACTS.highrisemillplaced}% of those of RM1m or more. Landed estates are shown when they have at least one sale of RM1m or more (${FACTS.landedmillplaced}% of such sales). Low-cost homes are left out.
+    <br><br><b>Heights and shapes.</b> Most heights are estimates from floor counts, and 23 high-rise sites have an assumed tower on a wide base. Surrounding buildings are missing at three small estates: Forest City golf villas, Taman Nusa Perintis 1 and Taman Pulai Mutiara.
+    <br><br><b>Completion years</b> are not in the sales file. They come from property sites and lists and count as not confirmed.
+    <br><br><b>Rail.</b> The RTS Link to Woodlands North in Singapore is under construction. An E-ART network is approved, but its station locations are not published, so it is not on the map.
+    <br><br><b>Sources:</b> NAPIC Open Transaction Data (JPPH), OpenStreetMap contributors (ODbL), Overture Maps, developers' pages. Unsold homes: Malay Mail, 10 September 2026, on the official report.`;
+  try { await document.fonts.ready; } catch {}
+  buildLabels(); askTable(); syncButtons(); refresh(); updateTiles();
+}).catch(err => { $("status").textContent = "The map data could not be loaded. Please reload the page."; $("status").style.display = "block"; console.error(err); });
+addEventListener("resize", () => { map.setProps({ views: new deck.MapView({ padding: pad() }) }); if (INDEX) drawIndex(); });
+</script>
+</body>
+</html>

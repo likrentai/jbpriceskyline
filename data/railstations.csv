@@ -1,0 +1,8 @@
+﻿station,services,status,place,lat,lon,osmtype,osmid,checked
+Bukit Chagar,RTS Link,under construction,Johor Bahru,1.466241,103.762186,node,13377979326,2026-12-27
+Woodlands North,RTS Link,under construction,Singapore,1.44781,103.786622,way,1101862890,2026-12-27
+JB Sentral,"ETS, KTM Komuter, KTM Intercity, Shuttle Tebrau",open,Johor Bahru,1.462974,103.764634,node,1639480363,2026-12-27
+Kempas Baru,"ETS, KTM Komuter, KTM Intercity",open,Johor Bahru,1.535776,103.723465,node,344751888,2026-12-27
+Pasir Gudang,KTM Komuter,open,Johor Bahru,1.448095,103.925475,node,13944659061,2026-12-27
+Kulai,"ETS, KTM Komuter, KTM Intercity",open,Kulai,1.664223,103.598099,node,13711337911,2026-12-27
+Woodlands Train Checkpoint,Shuttle Tebrau,open,Singapore,1.445031,103.769993,node,2014918590,2026-12-27
