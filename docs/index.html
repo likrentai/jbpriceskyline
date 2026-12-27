@@ -155,7 +155,7 @@
   </div>
 
   <div class="box small">
-    <b>Rules for foreign buyers.</b> The price bands follow the Malaysia My Second Home (MM2H) rules as at December 2026: a home of RM600,000 or more for Silver, RM1m for Gold and RM2m for Platinum (RM1.5m if paid from the withdrawn deposit). In Johor the state minimum comes on top: generally RM1m. For landed homes in designated international zones, property guides report RM2m. State consent is needed.
+    <b>Rules for foreign buyers.</b> The price bands follow the Malaysia My Second Home (MM2H) rules as at December 2026: a home of RM600,000 or more for Silver, RM1m for Gold and RM2m for Platinum. In Johor the state minimum comes on top: generally RM1m. For landed homes in designated international zones, property guides report RM2m. State consent is needed.
     <br><br><b>Costs on top.</b> Foreign buyers pay 8% stamp duty on homes, everywhere in Malaysia, and Johor charges a levy of 3% of the price. The levy is at least RM30,000, or RM50,000 for a serviced apartment below RM1m. On a home of RM1m, duty and levy come to RM110,000, before legal fees.
     <br><br>"Available to foreigners" shows "Unconfirmed" unless an official source was found. Rules change, so check the official sources. This page is not advice.
   </div>
@@ -199,7 +199,8 @@ const tileData = new Map(), tileLoading = new Set();
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = n => n == null ? "n/a" : Math.round(n).toLocaleString("en-GB");
-const money = n => n == null ? "n/a" : n >= 1e6 ? `RM${(n / 1e6).toFixed(2).replace(/\.?0+$/, "")}m` : `RM${fmt(n)}`;
+const million = n => (Math.round(n / 1e4) / 100).toFixed(2);      // RM1,535,000 is 1.54
+const money = n => n == null ? "n/a" : n >= 1e6 ? `RM${million(n).replace(/\.?0+$/, "")}m` : `RM${fmt(n)}`;
 const signed = (v, nd = 0) => (v > 0 ? "+" : "") + v.toFixed(nd) + "%";
 const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -399,7 +400,7 @@ const bandTag = p => { const i = bandOf(p); return `<span class="tag" style="bac
 function yearsChart(o) {
   const W = 290, H = 96, m = { l: 48, r: 14, t: 10, b: 17 }, ys = INDEX.years, pts = ys.map((t, i) => ({ t, i, v: o.years[t] })).filter(p => p.v && p.v[2] != null); if (!pts.length) return "";
   const v = pts.map(p => p.v[2]), lo = Math.min(...v) * 0.92, hi = Math.max(...v) * 1.08, x = i => m.l + i / 5 * (W - m.l - m.r), y = p => m.t + (hi - p) / (hi - lo) * (H - m.t - m.b), full = pts.filter(p => p.v[0] >= MIN_SALES_YEAR);
-  const lab = n => n >= 1e6 ? (n / 1e6).toFixed(2) + "m" : Math.round(n / 1000) + "k";
+  const lab = n => n >= 1e6 ? million(n) + "m" : Math.round(n / 1000) + "k";
   let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">`; [Math.min(...v), Math.max(...v)].filter((a, i, l) => l.indexOf(a) === i).forEach(a => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(a)}" y2="${y(a)}" stroke="#e9ecf0"/><text x="${m.l - 6}" y="${y(a) + 3.5}" text-anchor="end">${lab(a)}</text>`);
   if (lo < 1e6 && hi > 1e6) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(1e6)}" y2="${y(1e6)}" stroke="#e2702e" stroke-dasharray="4 3"/>`;
   s += `<polyline points="${full.map(p => x(p.i) + "," + y(p.v[2])).join(" ")}" fill="none" stroke="#1d2433" stroke-width="2"/>`;
