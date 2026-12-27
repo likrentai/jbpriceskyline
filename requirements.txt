@@ -1,0 +1,11 @@
+# JB Price Skyline - Python environment
+ipykernel
+requests
+numpy
+pandas
+pyarrow
+matplotlib
+geopandas
+shapely
+pyproj
+overturemaps
